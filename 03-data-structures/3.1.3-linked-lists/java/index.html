@@ -9,70 +9,1193 @@
 <h1>Estructura de Datos</h1>
 <p><img src="../../../assets/logos/ups-computacion.png" alt="UPS · Carrera de Computación"></p>
 <h2>3.1.3 Listas enlazadas · Java</h2>
-<p><strong>Autor:</strong> Ing. Pablo Torres, Mgtr.  </p>
-<p>Unidad 3: Estructura de Datos y Grafos</p>
-<p><a href="../../../index.html">Índice del curso</a> · </p>
+<p><strong>Autor:</strong> Ing. Pablo Torres, Mgtr.<br><strong>Unidad 3:</strong> Estructura de Datos y Grafos</p>
+<p><a href="../../../index.html">Índice del curso</a></p>
+<h2>Descripción general</h2>
+<p>Una lista enlazada organiza una secuencia de elementos mediante nodos conectados por referencias. A diferencia de un arreglo, no requiere que los nodos ocupen posiciones consecutivas de memoria ni permite acceder directamente a un nodo por su índice. Su representación facilita modificar enlaces sin desplazar todos los elementos posteriores. En este tema se estudian listas simples, dobles y circulares, la clase LinkedList de Java, sus operaciones, invariantes y costos.</p>
+<p><strong>Prerrequisitos:</strong> arreglos, ciclos, métodos, clases, objetos, referencias, tipos genéricos básicos y notación asintótica. Se utilizan índices desde cero.</p>
+<h2>Índice de contenidos</h2>
+<ul>
+<li><a href="#conceptos">1. Conceptos y ejemplos</a><ul>
+<li><a href="#concepto-1">1.1 Nodos y enlaces</a></li>
+<li><a href="#concepto-2">1.2 Operaciones, inserción y eliminación</a></li>
+<li><a href="#concepto-3">1.3 Implementación de una lista simplemente enlazada</a></li>
+<li><a href="#concepto-4">1.4 Invariantes de head, tail y size</a></li>
+<li><a href="#concepto-5">1.5 List y LinkedList en Java</a></li>
+<li><a href="#concepto-6">1.6 Listas doblemente enlazadas y circulares</a></li>
+<li><a href="#concepto-7">1.7 Complejidad y comparación con ArrayList</a></li>
+<li><a href="#concepto-8">1.8 Recorridos, iteradores y referencias a objetos</a></li>
+<li><a href="#concepto-9">1.9 Errores frecuentes y buenas prácticas</a></li>
+</ul>
+</li>
+<li><a href="#demostracion">2. Demostraciones guiadas</a><ul>
+<li><a href="#demo-1">2.1 Inserción y eliminación por valor</a></li>
+<li><a href="#demo-2">2.2 Gestión de una lista de reproducción</a></li>
+<li><a href="#demo-3">2.3 Fusión de listas ordenadas mediante enlaces</a></li>
+</ul>
+</li>
+<li><a href="#ejercicios">3. Ejercicios prácticos</a></li>
+<li><a href="#pc">4. PC3.1.3 · Lista de tareas</a></li>
+<li><a href="#esencial">Lo esencial</a></li>
+<li><a href="#referencias">Referencias</a></li>
+</ul>
 <p><a id="conceptos"></a></p>
 <h2>1. Conceptos y ejemplos</h2>
-<p><strong>Prerrequisitos:</strong> variables, condiciones, bucles, funciones y arreglos. Revisa las estructuras lineales antes de este contenido.</p>
 <p><a id="concepto-1"></a></p>
 <h3>1.1 Nodos y enlaces</h3>
-<p>Una lista enlazada simple consta de nodos con dato y referencia siguiente. head identifica el inicio y null marca el final. Los nodos no necesitan ocupar direcciones contiguas. Recorrer la lista sigue enlaces hasta el final. Acceder por índice i exige avanzar i enlaces y cuesta Θ(i+1), mientras que un arreglo permite acceso directo.</p>
+<p>Una lista es una secuencia ordenada por posición que puede admitir elementos repetidos. En una lista simplemente enlazada cada nodo contiene un dato y una referencia al siguiente nodo. El orden de la secuencia está determinado por los enlaces, no por direcciones de memoria consecutivas ni por el valor de los datos.</p>
+<pre><code class="language-text">head                                  tail
+ ↓                                      ↓
+[10 | •] ────→ [20 | •] ────→ [30 | null]
+</code></pre>
+<ul>
+<li><strong>Nodo:</strong> objeto que almacena el dato y las referencias necesarias.</li>
+<li><strong>head:</strong> referencia al primer nodo.</li>
+<li><strong>tail:</strong> referencia al último nodo, si se mantiene.</li>
+<li><strong>next:</strong> referencia al siguiente nodo.</li>
+<li><strong>null:</strong> ausencia de referencia; marca el final de una lista simple no circular.</li>
+</ul>
+<p>Una lista vacía no contiene nodos. head y tail son null.</p>
+<h4>Representación de un nodo en Java</h4>
+<pre><code class="language-java">class IntNode {
+    int value;
+    IntNode next;
+
+    IntNode(int value) {
+        this.value = value;
+    }
+}
+</code></pre>
+<p>Fragmento dentro de un método:</p>
+<pre><code class="language-java">IntNode a = new IntNode(10);
+IntNode b = new IntNode(20);
+IntNode c = new IntNode(30);
+
+a.next = b;
+b.next = c;
+IntNode head = a;
+IntNode tail = c;
+
+System.out.println(head.value);
+System.out.println(head.next.value);
+System.out.println(tail.next);
+</code></pre>
+<p>Salida esperada:</p>
+<pre><code class="language-text">10
+20
+null
+</code></pre>
+<p>Las variables a, b, c, head y tail contienen referencias a objetos, no copias de los nodos. Por ejemplo, ejecutar <code>head.value = 15;</code> modifica el mismo nodo referenciado por a.</p>
+<h4>Referencias y memoria</h4>
+<p>En un arreglo de enteros, los valores se almacenan en posiciones indexadas. En una estructura enlazada, los nodos se crean como objetos independientes y pueden encontrarse en distintas regiones de memoria. Java no proporciona direcciones físicas portables para esas referencias ni garantiza una distribución específica de los objetos en RAM.</p>
+<p>Un arreglo de referencias a objetos también puede apuntar a objetos dispersos, pero sus posiciones de referencia se acceden por índice. En una lista enlazada, la ubicación del siguiente nodo se obtiene leyendo next.</p>
+<p>Para alcanzar el nodo de índice i desde head se avanzan i enlaces. El costo es Θ(i + 1); acceder al último nodo por recorrido cuesta Θ(n). Si se mantiene tail, consultar directamente el último nodo cuesta Θ(1).</p>
 <p><a id="concepto-2"></a></p>
-<h3>1.2 Inserción y eliminación</h3>
-<p>Insertar al inicio cuesta Θ(1). Insertar al final cuesta Θ(1) si se mantiene tail y Θ(n) si se busca el último cada vez. Eliminar un nodo conocido requiere conocer su predecesor en una lista simple para reconectar enlaces. Buscar por valor cuesta Θ(n); no se debe anunciar eliminación constante cuando incluye esa búsqueda. El caso de eliminar head requiere actualizar la referencia de inicio.</p>
+<h3>1.2 Operaciones, inserción y eliminación</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Operación</th>
+<th>Propósito</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>addFirst(value)</td>
+<td>Insertar al inicio</td>
+</tr>
+<tr>
+<td>addLast(value)</td>
+<td>Insertar al final</td>
+</tr>
+<tr>
+<td>add(index, value)</td>
+<td>Insertar en una posición</td>
+</tr>
+<tr>
+<td>get(index)</td>
+<td>Consultar un elemento por índice</td>
+</tr>
+<tr>
+<td>set(index, value)</td>
+<td>Cambiar un dato ya almacenado</td>
+</tr>
+<tr>
+<td>remove(index)</td>
+<td>Retirar el elemento de una posición</td>
+</tr>
+<tr>
+<td>removeValue(value)</td>
+<td>Eliminar la primera coincidencia por valor</td>
+</tr>
+<tr>
+<td>contains(value)</td>
+<td>Buscar un valor</td>
+</tr>
+<tr>
+<td>size() / isEmpty()</td>
+<td>Consultar cantidad o estado vacío</td>
+</tr>
+</tbody></table></div>
+<p>Los nombres son ilustrativos; una implementación propia puede definir otros mientras mantenga un contrato explícito. List de Java, por ejemplo, utiliza remove(Object) para eliminar por valor.</p>
+<h4>Inserción al inicio</h4>
+<p>Antes: head apunta a A. El nuevo nodo N debe apuntar a A antes de que head cambie.</p>
+<pre><code class="language-text">antes:     head → A → B → null
+después:   head → N → A → B → null
+</code></pre>
+<pre><code class="language-java">// Fragmento de una implementación propia.
+Node&lt;T&gt; node = new Node&lt;&gt;(value);
+node.next = head;
+head = node;
+if (tail == null) {
+    tail = node;
+}
+size++;
+</code></pre>
+<p>Si la lista estaba vacía, el mismo nodo es primero y último.</p>
+<h4>Inserción al final</h4>
+<pre><code class="language-java">Node&lt;T&gt; node = new Node&lt;&gt;(value);
+if (tail == null) {
+    head = node;
+} else {
+    tail.next = node;
+}
+tail = node;
+size++;
+</code></pre>
+<p>Con tail, no se requiere recorrido. Sin tail, buscar el último nodo para insertar cuesta Θ(n).</p>
+<h4>Inserción después de un nodo conocido</h4>
+<pre><code class="language-text">antes:     A → B
+después:   A → N → B
+</code></pre>
+<pre><code class="language-java">node.next = current.next;
+current.next = node;
+if (current == tail) {
+    tail = node;
+}
+size++;
+</code></pre>
+<p>El orden de las asignaciones conserva el enlace al resto de los nodos. Se supone que current pertenece a la lista y que node es nuevo.</p>
+<h4>Eliminación al inicio</h4>
+<pre><code class="language-java">// Precondición: la lista no está vacía.
+T value = head.value;
+head = head.next;
+size--;
+if (head == null) {
+    tail = null;
+}
+</code></pre>
+<p>Al modificar head se deja de alcanzar el nodo retirado desde la lista. Si el nodo tampoco está referenciado en otros lugares, podrá ser recuperado posteriormente por el recolector de basura.</p>
+<h4>Eliminación de un nodo intermedio</h4>
+<pre><code class="language-text">antes:    A → B → C
+después:  A ───→ C
+</code></pre>
+<pre><code class="language-java">// prev apunta al predecesor de current.
+prev.next = current.next;
+if (current == tail) {
+    tail = prev;
+}
+size--;
+</code></pre>
+<p>En una lista simple, conocer únicamente current no proporciona acceso directo a su predecesor. Eliminar un nodo conservando su identidad y el orden requiere conocer prev o buscarlo, salvo el caso de head. Reconectar enlaces cuesta Θ(1), pero encontrar el nodo y su predecesor puede costar Θ(n).</p>
 <p><a id="concepto-3"></a></p>
-<h3>1.3 Invariantes de head, tail y size</h3>
-<p>Lista vacía significa head=tail=null y size=0. Si hay elementos, tail.next=null. Al retirar el último nodo, ambas referencias vuelven a null. size coincide con la cantidad alcanzable desde head. Si se pierde un enlace antes de guardar su siguiente, se puede perder el resto de la lista. Para depurar, dibuja el estado antes y después de cada modificación.</p>
+<h3>1.3 Implementación de una lista simplemente enlazada</h3>
+<p>La clase siguiente encapsula los nodos y mantiene head, tail y size. Admite valores no nulos y repetidos. La eliminación por valor retira solo la primera coincidencia. Los índices fuera de rango lanzan IndexOutOfBoundsException.</p>
+<pre><code class="language-java">import java.util.ArrayList;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Objects;
+
+class SinglyLinkedList&lt;T&gt; {
+    private static class Node&lt;T&gt; {
+        T value;
+        Node&lt;T&gt; next;
+
+        Node(T value) {
+            this.value = value;
+        }
+    }
+
+    private Node&lt;T&gt; head;
+    private Node&lt;T&gt; tail;
+    private int size;
+
+    public void addFirst(T value) {
+        Node&lt;T&gt; node = new Node&lt;&gt;(Objects.requireNonNull(value));
+        node.next = head;
+        head = node;
+
+        if (tail == null) {
+            tail = node;
+        }
+        size++;
+    }
+
+    public void addLast(T value) {
+        Node&lt;T&gt; node = new Node&lt;&gt;(Objects.requireNonNull(value));
+        if (tail == null) {
+            head = node;
+        } else {
+            tail.next = node;
+        }
+        tail = node;
+        size++;
+    }
+
+    private Node&lt;T&gt; nodeAt(int index) {
+        if (index &lt; 0 || index &gt;= size) {
+            throw new IndexOutOfBoundsException(&quot;Índice: &quot; + index);
+        }
+        Node&lt;T&gt; current = head;
+        for (int i = 0; i &lt; index; i++) {
+            current = current.next;
+        }
+        return current;
+    }
+
+    public T get(int index) {
+        return nodeAt(index).value;
+    }
+
+    public void add(int index, T value) {
+        if (index &lt; 0 || index &gt; size) {
+            throw new IndexOutOfBoundsException(&quot;Índice: &quot; + index);
+        }
+        if (index == 0) {
+            addFirst(value);
+        } else if (index == size) {
+            addLast(value);
+        } else {
+            Node&lt;T&gt; prev = nodeAt(index - 1);
+            Node&lt;T&gt; node = new Node&lt;&gt;(Objects.requireNonNull(value));
+            node.next = prev.next;
+            prev.next = node;
+            size++;
+        }
+    }
+
+    public T removeFirst() {
+        if (isEmpty()) {
+            throw new NoSuchElementException(&quot;Lista vacía&quot;);
+        }
+        T value = head.value;
+        unlink(null, head);
+        return value;
+    }
+
+    private void unlink(Node&lt;T&gt; prev, Node&lt;T&gt; current) {
+        if (prev == null) {
+            head = current.next;
+        } else {
+            prev.next = current.next;
+        }
+        if (current == tail) {
+            tail = prev;
+        }
+        current.next = null;
+        size--;
+    }
+
+    public T removeAt(int index) {
+        if (index == 0) {
+            // Consultar primero para conservar el contrato de índices.
+            nodeAt(index);
+            return removeFirst();
+        }
+        if (index &lt; 0 || index &gt;= size) {
+            throw new IndexOutOfBoundsException(&quot;Índice: &quot; + index);
+        }
+        Node&lt;T&gt; prev = nodeAt(index - 1);
+        Node&lt;T&gt; current = prev.next;
+        T value = current.value;
+        unlink(prev, current);
+        return value;
+    }
+
+    public boolean removeValue(T value) {
+        Node&lt;T&gt; prev = null;
+        Node&lt;T&gt; current = head;
+        while (current != null &amp;&amp; !Objects.equals(current.value, value)) {
+            prev = current;
+            current = current.next;
+        }
+        if (current == null) {
+            return false;
+        }
+        unlink(prev, current);
+        return true;
+    }
+
+    public boolean contains(T value) {
+        for (Node&lt;T&gt; current = head; current != null; current = current.next) {
+            if (Objects.equals(current.value, value)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public int size() {
+        return size;
+    }
+
+    public boolean isEmpty() {
+        return size == 0;
+    }
+
+    public List&lt;T&gt; values() {
+        List&lt;T&gt; result = new ArrayList&lt;&gt;();
+        for (Node&lt;T&gt; current = head; current != null; current = current.next) {
+            result.add(current.value);
+        }
+        return result;
+    }
+}
+</code></pre>
+<p>Node es una clase interna privada. El usuario de la lista no puede modificar next directamente ni introducir nodos externos. El método nodeAt centraliza la validación y el recorrido. unlink centraliza la actualización de enlaces, tail y size; solo se llama cuando current existe y prev es su predecesor correcto.</p>
+<p>Los métodos add(index, value) y get(index) tienen dominios distintos: insertar admite index == size para añadir al final, mientras que consultar exige index &lt; size. removeAt utiliza el mismo dominio que get.</p>
+<p>Fragmento de utilización:</p>
+<pre><code class="language-java">SinglyLinkedList&lt;Integer&gt; list = new SinglyLinkedList&lt;&gt;();
+list.addLast(10);
+list.addLast(30);
+list.add(1, 20);
+list.addFirst(5);
+
+System.out.println(list.values());
+System.out.println(list.get(2));
+System.out.println(list.removeValue(20));
+System.out.println(list.removeAt(0));
+System.out.println(list.values());
+System.out.println(list.size());
+</code></pre>
+<p>Salida esperada:</p>
+<pre><code class="language-text">[5, 10, 20, 30]
+20
+true
+5
+[10, 30]
+2
+</code></pre>
+<p>values crea una nueva lista de observación. Modificar la colección resultante no agrega ni retira nodos de la lista original. Si T es un tipo mutable, los objetos almacenados continúan siendo compartidos.</p>
 <p><a id="concepto-4"></a></p>
-<h3>1.4 Variantes y elección</h3>
-<p>Una lista doble añade previous y facilita retroceder o eliminar un nodo conocido, a cambio de memoria y más enlaces que mantener. Una lista circular conecta el último con el primero y necesita un criterio de parada explícito. Un arreglo dinámico suele favorecer acceso aleatorio y localidad de memoria. Las listas son adecuadas cuando importan modificaciones mediante referencias a nodos y el acceso secuencial domina.</p>
+<h3>1.4 Invariantes de head, tail y size</h3>
+<p>Una implementación correcta debe mantener propiedades que describen estados válidos:</p>
+<ul>
+<li>size es no negativo.</li>
+<li>size == 0 si y solo si head y tail son null.</li>
+<li>Cuando size &gt; 0, head y tail no son null, tail es alcanzable desde head y tail.next es null.</li>
+<li>Desde head se alcanzan exactamente size nodos distintos.</li>
+<li>No existen ciclos en una lista simple no circular.</li>
+</ul>
 <p><a id="traza"></a></p>
-<h3>Traza de referencia</h3>
+<h4>Traza de referencia</h4>
 <div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Operación</th>
 <th>Contenido</th>
-<th>size</th>
+<th>head</th>
+<th>tail</th>
+<th align="right">size</th>
+<th>Retorno</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>append 10,20,30</td>
-<td>10 → 20 → 30</td>
-<td>3</td>
+<td>Estado inicial</td>
+<td>[]</td>
+<td>null</td>
+<td>null</td>
+<td align="right">0</td>
+<td>—</td>
+</tr>
+<tr>
+<td>append 10</td>
+<td>[10]</td>
+<td>10</td>
+<td>10</td>
+<td align="right">1</td>
+<td>—</td>
+</tr>
+<tr>
+<td>append 20</td>
+<td>[10, 20]</td>
+<td>10</td>
+<td>20</td>
+<td align="right">2</td>
+<td>—</td>
+</tr>
+<tr>
+<td>append 30</td>
+<td>[10, 20, 30]</td>
+<td>10</td>
+<td>30</td>
+<td align="right">3</td>
+<td>—</td>
 </tr>
 <tr>
 <td>remove 20</td>
-<td>10 → 30</td>
-<td>2</td>
+<td>[10, 30]</td>
+<td>10</td>
+<td>30</td>
+<td align="right">2</td>
+<td>true</td>
+</tr>
+<tr>
+<td>remove 99</td>
+<td>[10, 30]</td>
+<td>10</td>
+<td>30</td>
+<td align="right">2</td>
+<td>false</td>
 </tr>
 <tr>
 <td>remove 10</td>
+<td>[30]</td>
 <td>30</td>
-<td>1</td>
+<td>30</td>
+<td align="right">1</td>
+<td>true</td>
 </tr>
 <tr>
 <td>remove 30</td>
-<td>vacía; head=tail=null</td>
-<td>0</td>
+<td>[]</td>
+<td>null</td>
+<td>null</td>
+<td align="right">0</td>
+<td>true</td>
 </tr>
 </tbody></table></div>
-<p>La tabla muestra estados o conteos concretos. Reproduce cada transición y comprueba qué propiedad permanece verdadera. Una traza finita ayuda a encontrar errores; la justificación del algoritmo también exige explicar por qué progresa y por qué la condición final satisface el contrato.</p>
+<p>Los valores de head y tail en la tabla representan el dato del nodo al que apuntan, no la referencia misma.</p>
+<p>Una comprobación interna útil durante pruebas recorre hasta size nodos y verifica que el último alcanzado sea tail y que no queden nodos adicionales. Limitar el recorrido evita que una referencia circular accidental produzca un ciclo infinito.</p>
+<pre><code class="language-java">// Método de diagnóstico dentro de SinglyLinkedList&lt;T&gt;.
+boolean valid() {
+    if (size &lt; 0) return false;
+    if (size == 0) return head == null &amp;&amp; tail == null;
+    if (head == null || tail == null || tail.next != null) return false;
+
+    Node&lt;T&gt; current = head;
+    Node&lt;T&gt; last = null;
+    int count = 0;
+    while (current != null &amp;&amp; count &lt; size) {
+        last = current;
+        current = current.next;
+        count++;
+    }
+    return count == size &amp;&amp; current == null &amp;&amp; last == tail;
+}
+</code></pre>
+<p>El diagnóstico cuesta O(n). No forma parte de la operación de modificación de costo constante; si se invoca después de cada inserción, el costo total de una secuencia puede cambiar.</p>
 <p><img src="../assets/guia-visual.svg" alt="Síntesis del tema 3.1.3"></p>
-<h3>Particularidades de Java</h3>
-<p>Java usa tipos estáticos y comprobación de tipos en compilación. int y long tienen rango fijo; los cálculos deben promoverse antes de una multiplicación que pudiera desbordar. Las referencias permiten compartir objetos y la copia de un arreglo de objetos es superficial. Las excepciones de los contratos se comprueban explícitamente. No se necesita Maven ni Gradle: el modo de archivo fuente ejecuta Demo.java con un JDK instalado.</p>
+<p><a id="concepto-5"></a></p>
+<h3>1.5 Interfaz List y clase LinkedList en Java</h3>
+<p><code>java.util.List&lt;E&gt;</code> representa una colección ordenada por posición. <code>java.util.LinkedList&lt;E&gt;</code> implementa List y Deque mediante una lista doblemente enlazada, por lo que admite operaciones por índice y operaciones en ambos extremos.</p>
+<pre><code class="language-java">// Importar java.util.List y java.util.LinkedList.
+List&lt;Integer&gt; list = new LinkedList&lt;&gt;();
+list.add(10);
+list.add(30);
+list.add(1, 20);
+System.out.println(list.get(1));
+System.out.println(list);
+</code></pre>
+<p>Salida esperada:</p>
+<pre><code class="language-text">20
+[10, 20, 30]
+</code></pre>
+<h4>Métodos de uso frecuente</h4>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Método</th>
+<th>Comportamiento</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>add(e)</td>
+<td>Agrega al final; retorna true para LinkedList</td>
+</tr>
+<tr>
+<td>add(index, e)</td>
+<td>Inserta en la posición indicada</td>
+</tr>
+<tr>
+<td>get(index)</td>
+<td>Retorna el elemento de la posición</td>
+</tr>
+<tr>
+<td>set(index, e)</td>
+<td>Reemplaza y retorna el elemento anterior</td>
+</tr>
+<tr>
+<td>remove(index)</td>
+<td>Elimina y retorna el elemento de la posición</td>
+</tr>
+<tr>
+<td>remove(Object)</td>
+<td>Elimina la primera coincidencia; retorna boolean</td>
+</tr>
+<tr>
+<td>contains(e)</td>
+<td>Comprueba existencia por igualdad</td>
+</tr>
+<tr>
+<td>indexOf(e)</td>
+<td>Índice de primera coincidencia o -1</td>
+</tr>
+<tr>
+<td>lastIndexOf(e)</td>
+<td>Índice de última coincidencia o -1</td>
+</tr>
+<tr>
+<td>size(), isEmpty()</td>
+<td>Consultan el estado sin modificarlo</td>
+</tr>
+<tr>
+<td>clear()</td>
+<td>Elimina todos los elementos</td>
+</tr>
+</tbody></table></div>
+<p>Las operaciones con índices inválidos lanzan IndexOutOfBoundsException. LinkedList admite valores null, aunque puede ser conveniente prohibirlos mediante el contrato de la aplicación.</p>
+<h4>Diferencia entre eliminar por índice y por valor</h4>
+<pre><code class="language-java">List&lt;Integer&gt; list = new LinkedList&lt;&gt;();
+list.add(10);
+list.add(20);
+list.add(10);
+list.add(30);
+
+System.out.println(list.remove(1));
+System.out.println(list.remove(Integer.valueOf(10)));
+System.out.println(list);
+</code></pre>
+<p>Salida esperada:</p>
+<pre><code class="language-text">20
+true
+[10, 30]
+</code></pre>
+<p>remove(1) selecciona la sobrecarga que recibe int y elimina el índice 1. Integer.valueOf(10) entrega un objeto Integer y selecciona remove(Object), que elimina la primera coincidencia del valor 10.</p>
+<h4>Inserciones y búsquedas con duplicados</h4>
+<pre><code class="language-java">List&lt;String&gt; list = new LinkedList&lt;&gt;();
+list.add(&quot;A&quot;);
+list.add(&quot;B&quot;);
+list.add(&quot;A&quot;);
+list.add(1, &quot;C&quot;);
+System.out.println(list);
+System.out.println(list.indexOf(&quot;A&quot;));
+System.out.println(list.lastIndexOf(&quot;A&quot;));
+System.out.println(list.set(2, &quot;D&quot;));
+System.out.println(list);
+</code></pre>
+<p>Salida esperada:</p>
+<pre><code class="language-text">[A, C, B, A]
+0
+3
+B
+[A, C, D, A]
+</code></pre>
+<h4>Operaciones de extremos</h4>
+<pre><code class="language-java">LinkedList&lt;String&gt; list = new LinkedList&lt;&gt;();
+list.addFirst(&quot;B&quot;);
+list.addFirst(&quot;A&quot;);
+list.addLast(&quot;C&quot;);
+
+System.out.println(list.getFirst());
+System.out.println(list.removeLast());
+System.out.println(list);
+</code></pre>
+<p>Salida esperada:</p>
+<pre><code class="language-text">A
+C
+[A, B]
+</code></pre>
+<p>LinkedList también admite offerFirst, offerLast, peekFirst, peekLast, pollFirst y pollLast, estudiados en colas. getFirst y removeFirst lanzan NoSuchElementException en vacío; peekFirst y pollFirst retornan null. La API seleccionada debe reflejar las operaciones requeridas: List para posiciones, Deque para extremos o Queue para procesamiento FIFO.</p>
+<h4>Traza progresiva con ciclos</h4>
+<pre><code class="language-java">List&lt;Integer&gt; list = new LinkedList&lt;&gt;();
+for (int i = 1; i &lt;= 5; i++) {
+    list.add(i * 10);
+    if (i % 2 == 0) {
+        list.add(0, i);
+    }
+}
+System.out.println(list);
+System.out.println(list.remove(2));
+System.out.println(list);
+</code></pre>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th align="right">i</th>
+<th>Lista tras la iteración</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">1</td>
+<td>[10]</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td>[2, 10, 20]</td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td>[2, 10, 20, 30]</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td>[4, 2, 10, 20, 30, 40]</td>
+</tr>
+<tr>
+<td align="right">5</td>
+<td>[4, 2, 10, 20, 30, 40, 50]</td>
+</tr>
+</tbody></table></div>
+<p>Salida esperada:</p>
+<pre><code class="language-text">[4, 2, 10, 20, 30, 40, 50]
+10
+[4, 2, 20, 30, 40, 50]
+</code></pre>
+<p><a id="concepto-6"></a></p>
+<h3>1.6 Listas doblemente enlazadas y circulares</h3>
+<h4>Lista doblemente enlazada</h4>
+<p>Cada nodo tiene una referencia next y otra previous. Esto permite recorrer en ambos sentidos.</p>
+<pre><code class="language-text">              head                         tail
+               ↓                            ↓
+null ← [prev | A | next] ⇄ [prev | B | next] → null
+</code></pre>
+<p>La implementación debe conservar la correspondencia en ambos sentidos: si A.next es B, entonces B.previous es A. En una lista no circular, head.previous y tail.next son null.</p>
+<pre><code class="language-java">import java.util.ArrayList;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Objects;
+
+class DoublyLinkedList&lt;T&gt; {
+    private static class Node&lt;T&gt; {
+        T value;
+        Node&lt;T&gt; previous;
+        Node&lt;T&gt; next;
+
+        Node(T value) {
+            this.value = value;
+        }
+    }
+
+    private Node&lt;T&gt; head;
+    private Node&lt;T&gt; tail;
+    private int size;
+
+    public void addFirst(T value) {
+        Node&lt;T&gt; node = new Node&lt;&gt;(Objects.requireNonNull(value));
+        node.next = head;
+        if (head == null) {
+            tail = node;
+        } else {
+            head.previous = node;
+        }
+        head = node;
+        size++;
+    }
+
+    public void addLast(T value) {
+        Node&lt;T&gt; node = new Node&lt;&gt;(Objects.requireNonNull(value));
+        node.previous = tail;
+        if (tail == null) {
+            head = node;
+        } else {
+            tail.next = node;
+        }
+        tail = node;
+        size++;
+    }
+
+    private T unlink(Node&lt;T&gt; current) {
+        Node&lt;T&gt; prev = current.previous;
+        Node&lt;T&gt; next = current.next;
+
+        if (prev == null) head = next;
+        else prev.next = next;
+
+        if (next == null) tail = prev;
+        else next.previous = prev;
+
+        current.previous = null;
+        current.next = null;
+        size--;
+        return current.value;
+    }
+
+    public T removeFirst() {
+        if (head == null) throw new NoSuchElementException();
+        return unlink(head);
+    }
+
+    public T removeLast() {
+        if (tail == null) throw new NoSuchElementException();
+        return unlink(tail);
+    }
+
+    public boolean removeValue(T value) {
+        for (Node&lt;T&gt; current = head; current != null; current = current.next) {
+            if (Objects.equals(current.value, value)) {
+                unlink(current);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public int size() {
+        return size;
+    }
+
+    public List&lt;T&gt; values() {
+        List&lt;T&gt; out = new ArrayList&lt;&gt;();
+        for (Node&lt;T&gt; current = head; current != null; current = current.next) {
+            out.add(current.value);
+        }
+        return out;
+    }
+
+    public List&lt;T&gt; backwardValues() {
+        List&lt;T&gt; out = new ArrayList&lt;&gt;();
+        for (Node&lt;T&gt; current = tail; current != null; current = current.previous) {
+            out.add(current.value);
+        }
+        return out;
+    }
+}
+</code></pre>
+<p>Fragmento de utilización:</p>
+<pre><code class="language-java">DoublyLinkedList&lt;String&gt; list = new DoublyLinkedList&lt;&gt;();
+list.addLast(&quot;B&quot;);
+list.addFirst(&quot;A&quot;);
+list.addLast(&quot;C&quot;);
+System.out.println(list.values());
+System.out.println(list.backwardValues());
+System.out.println(list.removeValue(&quot;B&quot;));
+System.out.println(list.removeLast());
+System.out.println(list.values());
+</code></pre>
+<p>Salida esperada:</p>
+<pre><code class="language-text">[A, B, C]
+[C, B, A]
+true
+C
+[A]
+</code></pre>
+<p>Al eliminar un nodo conocido, previous y next permiten reconectar sus vecinos en Θ(1). La búsqueda previa por valor mantiene costo Θ(n) en el peor caso.</p>
+<h4>Lista circular simplemente enlazada</h4>
+<p>El último nodo apunta al primero. No existe un next nulo que indique el final mientras la lista contiene elementos.</p>
+<pre><code class="language-text">        head                  tail
+         ↓                     ↓
+       [ A ] ───→ [ B ] ───→ [ C ]
+         ↑                     │
+         └─────────────────────┘
+</code></pre>
+<p>Se puede mantener únicamente tail y obtener head mediante tail.next. La siguiente implementación permite insertar al final, retirar al inicio y recorrer una vuelta.</p>
+<pre><code class="language-java">import java.util.ArrayList;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Objects;
+
+class CircularLinkedList&lt;T&gt; {
+    private static class Node&lt;T&gt; {
+        T value;
+        Node&lt;T&gt; next;
+
+        Node(T value) {
+            this.value = value;
+        }
+    }
+
+    private Node&lt;T&gt; tail;
+    private int size;
+
+    public void addLast(T value) {
+        Node&lt;T&gt; node = new Node&lt;&gt;(Objects.requireNonNull(value));
+        if (tail == null) {
+            node.next = node;
+        } else {
+            node.next = tail.next;
+            tail.next = node;
+        }
+        tail = node;
+        size++;
+    }
+
+    public T removeFirst() {
+        if (tail == null) throw new NoSuchElementException();
+        Node&lt;T&gt; head = tail.next;
+
+        if (head == tail) {
+            tail = null;
+        } else {
+            tail.next = head.next;
+        }
+        head.next = null;
+        size--;
+        return head.value;
+    }
+
+    public void rotate() {
+        if (tail != null) {
+            tail = tail.next;
+        }
+    }
+
+    public List&lt;T&gt; values() {
+        List&lt;T&gt; result = new ArrayList&lt;&gt;();
+        if (tail == null) return result;
+        Node&lt;T&gt; current = tail.next;
+        for (int i = 0; i &lt; size; i++) {
+            result.add(current.value);
+            current = current.next;
+        }
+        return result;
+    }
+
+    public int size() {
+        return size;
+    }
+}
+</code></pre>
+<p>Fragmento de utilización:</p>
+<pre><code class="language-java">CircularLinkedList&lt;Integer&gt; list = new CircularLinkedList&lt;&gt;();
+list.addLast(10);
+list.addLast(20);
+list.addLast(30);
+list.rotate();
+System.out.println(list.values());
+System.out.println(list.removeFirst());
+System.out.println(list.values());
+</code></pre>
+<p>Salida esperada:</p>
+<pre><code class="language-text">[20, 30, 10]
+20
+[30, 10]
+</code></pre>
+<p>rotate cambia el inicio lógico sin crear nodos ni mover datos. El recorrido está limitado a size pasos. En una lista circular válida también puede terminar cuando vuelve a encontrar el nodo inicial, comparando referencias y no valores.</p>
+<p>El invariante establece que, si size &gt; 0, tail.next es el primer nodo, se visitan exactamente size nodos distintos antes de regresar a ese primero, y el último visitado es tail. Si size == 0, tail es null.</p>
+<p><a id="concepto-7"></a></p>
+<h3>1.7 Complejidad y comparación con ArrayList</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Operación</th>
+<th>ArrayList</th>
+<th>Lista simple con head y tail</th>
+<th>LinkedList de Java</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Consultar por índice i</td>
+<td>Θ(1)</td>
+<td>Θ(i + 1), desde head</td>
+<td>Θ(1 + min(i, n - 1 - i))</td>
+</tr>
+<tr>
+<td>Insertar al inicio</td>
+<td>Θ(n)</td>
+<td>Θ(1)</td>
+<td>Θ(1)</td>
+</tr>
+<tr>
+<td>Insertar al final</td>
+<td>Θ(1) amortizado; Θ(n) si crece</td>
+<td>Θ(1)</td>
+<td>Θ(1)</td>
+</tr>
+<tr>
+<td>Insertar por índice intermedio</td>
+<td>Θ(n) peor caso</td>
+<td>Θ(n) peor caso</td>
+<td>Θ(n) peor caso</td>
+</tr>
+<tr>
+<td>Retirar al inicio</td>
+<td>Θ(n)</td>
+<td>Θ(1)</td>
+<td>Θ(1)</td>
+</tr>
+<tr>
+<td>Retirar al final</td>
+<td>Θ(1)</td>
+<td>Θ(n) peor caso</td>
+<td>Θ(1)</td>
+</tr>
+<tr>
+<td>Eliminar nodo con enlaces necesarios ya localizados</td>
+<td>No aplica</td>
+<td>Θ(1)</td>
+<td>Θ(1) para reconexión interna</td>
+</tr>
+<tr>
+<td>Buscar por valor</td>
+<td>O(n)</td>
+<td>O(n)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>Recorrer todos los elementos</td>
+<td>Θ(n)</td>
+<td>Θ(n)</td>
+<td>Θ(n)</td>
+</tr>
+<tr>
+<td>size / isEmpty</td>
+<td>Θ(1)</td>
+<td>Θ(1), con contador</td>
+<td>Θ(1)</td>
+</tr>
+</tbody></table></div>
+<p>Los costos consideran comparaciones y asignaciones de costo constante, excluyendo el tiempo de procesamiento de los propios objetos. El costo de acceder mediante LinkedList se reduce al elegir el extremo más cercano. Esto no transforma un acceso intermedio en acceso aleatorio constante.</p>
+<h4>Efecto de los recorridos por índice</h4>
+<pre><code class="language-java">// Si list es LinkedList de n elementos:
+for (int i = 0; i &lt; list.size(); i++) {
+    System.out.println(list.get(i));
+}
+</code></pre>
+<p>Cada get(i) puede recorrer enlaces. En conjunto, se realizan Θ(n²) pasos en el peor caso. Para recorrer una LinkedList completa es preferible utilizar un iterador:</p>
+<pre><code class="language-java">for (Integer value : list) {
+    System.out.println(value);
+}
+</code></pre>
+<p>El iterador avanza entre nodos sin reiniciar desde un extremo. El recorrido estructural cuesta Θ(n), excluyendo el costo de impresión.</p>
+<h4>Memoria y elección</h4>
+<ul>
+<li>ArrayList mantiene un arreglo de referencias de capacidad C, con espacio Θ(C). El arreglo puede reservar posiciones todavía no utilizadas.</li>
+<li>Una lista simple mantiene un nodo por elemento y una referencia next por nodo, con espacio Θ(n).</li>
+<li>Una lista doble agrega previous por nodo, también Θ(n), pero con mayor sobrecarga de enlaces que una lista simple.</li>
+<li>Los objetos Java tienen encabezados, alineación y referencias cuyo tamaño depende de la JVM y su configuración. No es correcto asignar un número fijo universal de bytes a cada nodo.</li>
+</ul>
+<p>ArrayList suele ofrecer mejor localidad para el recorrido de sus posiciones y acceso por índice. LinkedList es útil cuando se trabaja con modificaciones mediante iteradores o extremos. Para pilas y colas se suele preferir ArrayDeque. Una lista enlazada no es automáticamente más rápida que un arreglo dinámico por el solo hecho de insertar o eliminar elementos.</p>
+<p><a id="concepto-8"></a></p>
+<h3>1.8 Recorridos, iteradores y referencias a objetos</h3>
+<h4>Iterator: recorrido y eliminación segura</h4>
+<pre><code class="language-java">import java.util.Iterator;
+import java.util.LinkedList;
+import java.util.List;
+
+public class FilterList {
+    public static void main(String[] args) {
+        List&lt;Integer&gt; list = new LinkedList&lt;&gt;(List.of(2, 5, 8, 3, 10));
+        Iterator&lt;Integer&gt; it = list.iterator();
+
+        while (it.hasNext()) {
+            int value = it.next();
+            if (value % 2 == 0) {
+                it.remove();
+            }
+        }
+        System.out.println(list);
+    }
+}
+</code></pre>
+<p>Salida esperada:</p>
+<pre><code class="language-text">[5, 3]
+</code></pre>
+<p>next retorna el siguiente dato y avanza el iterador. remove elimina el último elemento retornado por next. No puede ejecutarse dos veces consecutivas sin otra llamada a next. Para LinkedList, recorrer y retirar elementos mediante su iterador evita buscar nuevamente cada posición.</p>
+<p>Modificar estructuralmente una lista desde fuera del iterador mientras se recorre puede invalidarlo y producir ConcurrentModificationException. La detección fail-fast es un mecanismo de diagnóstico, no una garantía de seguridad concurrente.</p>
+<h4>ListIterator: cursor bidireccional</h4>
+<pre><code class="language-java">// Importar java.util.List, java.util.LinkedList y java.util.ListIterator.
+List&lt;String&gt; list = new LinkedList&lt;&gt;(List.of(&quot;A&quot;, &quot;B&quot;, &quot;C&quot;));
+ListIterator&lt;String&gt; it = list.listIterator();
+
+System.out.println(it.next()); // A
+it.add(&quot;X&quot;);
+System.out.println(it.next()); // B
+it.set(&quot;Y&quot;);
+System.out.println(it.previous()); // Y
+it.remove();
+System.out.println(list);
+</code></pre>
+<p>Salida esperada:</p>
+<pre><code class="language-text">A
+B
+Y
+[A, X, C]
+</code></pre>
+<p>El cursor se encuentra entre elementos. add inserta en la posición del cursor y lo deja después del elemento nuevo. previous retrocede y retorna el elemento anterior. set reemplaza el último elemento retornado por next o previous. El iterador debe haberse posicionado correctamente para ejecutar set o remove.</p>
+<p>Si se crea un ListIterator en un índice intermedio de una LinkedList, localizar el cursor puede costar Θ(n). Las modificaciones posteriores mediante ese cursor no necesitan repetir la búsqueda.</p>
+<h4>Lista de objetos y copia superficial</h4>
+<pre><code class="language-java">import java.util.LinkedList;
+import java.util.List;
+
+public class ObjectList {
+    static class Task {
+        final int id;
+        String title;
+
+        Task(int id, String title) {
+            this.id = id;
+            this.title = title;
+        }
+    }
+
+    public static void main(String[] args) {
+        List&lt;Task&gt; original = new LinkedList&lt;&gt;();
+        original.add(new Task(10, &quot;Diseñar&quot;));
+        original.add(new Task(20, &quot;Probar&quot;));
+
+        List&lt;Task&gt; copy = new LinkedList&lt;&gt;(original);
+        copy.get(0).title = &quot;Implementar&quot;;
+        copy.remove(1);
+
+        System.out.println(original.get(0).title);
+        System.out.println(original.size());
+        System.out.println(copy.size());
+    }
+}
+</code></pre>
+<p>Salida esperada:</p>
+<pre><code class="language-text">Implementar
+2
+1
+</code></pre>
+<p>Las listas tienen nodos independientes, pero los datos referencian los mismos objetos Task. Eliminar un elemento de copy no cambia la cantidad de elementos de original; modificar un objeto compartido es visible desde ambas listas.</p>
+<p>Objects.equals utiliza equals para comparar valores de objetos. Si una clase no redefine equals, la implementación heredada de Object compara identidad. Cuando se desea buscar por identificador de negocio, se puede comparar explícitamente el atributo id.</p>
+<p><a id="concepto-9"></a></p>
+<h3>1.9 Errores frecuentes y buenas prácticas</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Causa</th>
+<th>Corrección</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Acceder a head.value en vacío</td>
+<td>head es null</td>
+<td>Validar antes de acceder</td>
+</tr>
+<tr>
+<td>Cambiar current.next antes de guardar el enlace</td>
+<td>Se pierde el resto de la cadena</td>
+<td>Conservar el siguiente nodo</td>
+</tr>
+<tr>
+<td>No actualizar tail al eliminar el último</td>
+<td>Referencia final inconsistente</td>
+<td>Actualizar tail al predecesor</td>
+</tr>
+<tr>
+<td>Dejar tail no nulo tras eliminar el único nodo</td>
+<td>Invariante de vacío roto</td>
+<td>Actualizar head y tail</td>
+</tr>
+<tr>
+<td>No actualizar size</td>
+<td>Contador distinto de nodos alcanzables</td>
+<td>Modificarlo una vez por inserción o eliminación exitosa</td>
+</tr>
+<tr>
+<td>Consultar índice size</td>
+<td>Los índices válidos terminan en size - 1</td>
+<td>Validar el dominio</td>
+</tr>
+<tr>
+<td>Confundir remove(10) con eliminación del valor 10</td>
+<td>Sobrecarga remove(int)</td>
+<td>Utilizar remove(Integer.valueOf(10))</td>
+</tr>
+<tr>
+<td>Recorrer LinkedList con get(i)</td>
+<td>Se repiten recorridos</td>
+<td>Utilizar Iterator o for-each</td>
+</tr>
+<tr>
+<td>Eliminar mediante list.remove durante for-each</td>
+<td>Se invalida el iterador</td>
+<td>Usar Iterator.remove</td>
+</tr>
+<tr>
+<td>Comparar cadenas mediante ==</td>
+<td>Compara referencias</td>
+<td>Usar equals u Objects.equals</td>
+</tr>
+<tr>
+<td>Recorrer una lista circular hasta null</td>
+<td>No hay final nulo</td>
+<td>Limitar a size o regresar al nodo inicial</td>
+</tr>
+<tr>
+<td>Actualizar solo next en una lista doble</td>
+<td>Se pierde la reciprocidad</td>
+<td>Actualizar también previous</td>
+</tr>
+<tr>
+<td>Anunciar eliminación constante tras buscar un valor</td>
+<td>La búsqueda no es constante</td>
+<td>Incluir el costo del recorrido</td>
+</tr>
+</tbody></table></div>
 <p><a id="demostracion"></a></p>
-<h2>2. Demostración guiada</h2>
-<p><strong>Problema y contrato:</strong> Lista simple de enteros. add inserta al final; remove elimina la primera coincidencia y devuelve booleano. Ausencia no modifica la lista. values crea una copia para observación.</p>
-<ol>
-<li>Lee el contrato y predice la salida del caso principal antes de ejecutar.</li>
-<li>Identifica las variables que representan el estado y vincúlalas con la traza de la sección anterior.</li>
-<li>Ejecuta el archivo completo. Las comprobaciones internas detienen el programa si una condición esperada falla.</li>
-<li>Cambia una entrada del bloque de ejecución, predice el resultado y contrástalo. Conserva el núcleo de la demostración como referencia.</li>
-</ol>
-<h3>Código completo</h3>
-<p>Este bloque se genera desde <code>ejemplos/Demo.java</code> mediante <code>scripts/sync-code.py</code>; ese archivo es la fuente del código. La PC tiene otro objetivo y sus casos de aceptación aparecen en la sección 3.</p>
+<h2>2. Demostraciones guiadas</h2>
+<p><a id="demo-1"></a></p>
+<h3>2.1 Inserción y eliminación por valor</h3>
+<p><a href="ejemplos/Demo.java">Archivo fuente: Demo.java</a></p>
+<p><strong>Problema y contrato:</strong> implementar una lista simple de enteros. add inserta al final, remove elimina la primera coincidencia y retorna true si existe, o false si no existe. Una eliminación sin coincidencia no modifica la lista. values genera una copia para observar el orden actual.</p>
+<h4>Paso 1. Definir el nodo y la representación</h4>
+<pre><code class="language-java">static class Node { int value; Node next; Node(int v) { value=v; } }
+
+static class Chain {
+    Node head, tail; int size;
+</code></pre>
+<p>Node almacena un entero y la referencia siguiente. Chain mantiene los extremos y la cantidad de nodos. Java inicializa las referencias de instancia en null y el contador int en cero; por ello, una instancia nueva representa una lista vacía válida.</p>
+<h4>Paso 2. Agregar un nodo al final</h4>
+<pre><code class="language-java">void add(int value) {
+    Node n=new Node(value);
+    if (tail==null) head=n; else tail.next=n;
+    tail=n; size++;
+}
+</code></pre>
+<p>Cuando la lista está vacía, el nodo nuevo se convierte en head. En otro caso se conecta mediante tail.next. Luego se actualiza tail y se incrementa size. No se recorre la lista, por lo que el costo es Θ(1).</p>
+<h4>Paso 3. Localizar la primera coincidencia</h4>
+<pre><code class="language-java">Node prev=null, cur=head;
+while (cur!=null &amp;&amp; cur.value!=value) {
+    prev=cur; cur=cur.next;
+}
+if (cur==null) return false;
+</code></pre>
+<p>cur representa el nodo actualmente inspeccionado; prev representa el anterior. Al comenzar, prev es null porque head no tiene predecesor. El ciclo avanza ambas referencias en cada iteración.</p>
+<p>El operador &amp;&amp; utiliza cortocircuito: si cur es null, no evalúa cur.value. Si se alcanza el final sin encontrar una coincidencia, el método retorna false sin alterar enlaces.</p>
+<h4>Paso 4. Reconectar la cadena</h4>
+<pre><code class="language-java">if (prev==null) head=cur.next; else prev.next=cur.next;
+if (cur==tail) tail=prev;
+size--; return true;
+</code></pre>
+<p>Existen tres situaciones principales:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Caso</th>
+<th>Modificación</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Eliminar el primero</td>
+<td>head pasa al siguiente nodo</td>
+</tr>
+<tr>
+<td>Eliminar un nodo intermedio</td>
+<td>prev.next pasa al siguiente nodo de cur</td>
+</tr>
+<tr>
+<td>Eliminar el último</td>
+<td>Se actualiza tail a prev</td>
+</tr>
+</tbody></table></div>
+<p>Los casos pueden coincidir: cuando se elimina el único nodo, prev y cur.next son null; por tanto, head y tail quedan en null.</p>
+<p>En el ejemplo, cur es un nodo local sin referencias externas expuestas por la API utilizada. No es obligatorio asignar cur.next = null para conservar el invariante de la lista. Una vez que el nodo deja de estar referenciado, el recolector de basura puede recuperarlo.</p>
+<h4>Paso 5. Generar una representación observable</h4>
+<pre><code class="language-java">List&lt;Integer&gt; values() {
+    List&lt;Integer&gt; out=new ArrayList&lt;&gt;();
+    for (Node n=head;n!=null;n=n.next) out.add(n.value);
+    return out;
+}
+</code></pre>
+<p>El ciclo visita los nodos desde head hasta null. out es una colección distinta y no contiene enlaces a los nodos internos. Se utiliza ArrayList para presentar los datos y comparar los resultados durante las pruebas.</p>
+<h4>Paso 6. Comprobar el contrato</h4>
+<p>El método check lanza AssertionError si la condición recibida es falsa. No necesita activar las aserciones de Java. El programa principal verifica la eliminación intermedia, la ausencia de un dato, el orden restante y la eliminación de todos los nodos.</p>
+<h4>Código completo</h4>
+<p>El siguiente bloque conserva el código de <code>ejemplos/Demo.java</code>, fuente utilizada por <code>scripts/sync-code.py</code>.</p>
 <!-- DEMO:START -->
 <pre><code class="language-java">import java.util.*;
 
@@ -114,62 +1237,858 @@ static class Node { int value; Node next; Node(int v) { value=v; } }
 </code></pre>
 <!-- DEMO:END -->
 
-<h3>Ejecución</h3>
-<p>Desde esta carpeta <code>03-data-structures/3.1.3-linked-lists/java</code>:</p>
+<h4>Ejecución y salida esperada</h4>
+<p>Desde <code>03-data-structures/3.1.3-linked-lists/java</code>:</p>
 <pre><code class="language-bash">java ejemplos/Demo.java
 </code></pre>
-<h3>Salida esperada de la demostración</h3>
 <pre><code class="language-text">[10, 30]
 0
 </code></pre>
-<p>La salida procede de los datos fijos del bloque de ejecución. Las verificaciones internas también cubren los casos adicionales que se leen en el código. El registro de ejecuciones realizadas se conserva en <a href="../../../docs/verificacion.md">verificación</a>, separado de estas expectativas.</p>
-<p><a id="pc"></a></p>
-<h2>3. PC — 3.1.3: Listas enlazadas</h2>
-<p>Implementa una lista de tareas con inserción al inicio, al final y eliminación por identificador. Añade reverse iterativo sin crear nodos nuevos. Verifica los invariantes de head, tail y tamaño después de cada operación.</p>
-<h3>Requisitos de la entrega</h3>
-<ul>
-<li>Implementa la actividad en <strong>una versión</strong>, a tu elección entre Java, Python y JavaScript. Las PL se entregan exclusivamente en Java.</li>
-<li>Separa la lógica del procesamiento de la entrada y la impresión. Documenta tipos, dominio válido, salida y comportamiento de error.</li>
-<li>Conserva los casos de aceptación siguientes y agrega al menos un caso que compruebe el invariante del tema.</li>
-<li>No copies como solución el bloque de demostración: resuelve la ampliación pedida. No se suministra una solución completa de esta PC.</li>
-</ul>
-<h3>Casos de aceptación de la PC</h3>
 <div class="table-scroll"><table>
 <thead>
 <tr>
-<th>Entrada o escenario</th>
-<th>Resultado exigido</th>
+<th>Escenario</th>
+<th>Resultado esperado</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>10,20,30; reverse</td>
-<td>30,20,10; tail=10</td>
+<td>Insertar 10, 20 y 30</td>
+<td>[10, 20, 30]</td>
 </tr>
 <tr>
-<td>eliminar único elemento</td>
-<td>head=tail=null; size=0</td>
+<td>Eliminar 20</td>
+<td>true; [10, 30]</td>
 </tr>
 <tr>
-<td>eliminar ID ausente</td>
-<td>false; lista intacta</td>
+<td>Eliminar 99</td>
+<td>false; [10, 30]</td>
+</tr>
+<tr>
+<td>Eliminar 10</td>
+<td>true; [30]</td>
+</tr>
+<tr>
+<td>Eliminar 30</td>
+<td>true; []; head y tail en null</td>
 </tr>
 </tbody></table></div>
-<h3>Ejecución y evidencia</h3>
-<p>Desde la carpeta de tu entrega, ejecuta el programa con <code>java Main.java</code>. Si divides Java en paquetes, utiliza los comandos de la plantilla del estudiante. Registra entrada, resultado esperado, resultado real y explicación de cualquier diferencia en <code>evidencias/PC3.1.3.md</code> de tu repositorio personal.</p>
-<p>Crea commits pequeños: <code>feat(pc3.1.3): implementar contrato</code>, <code>test(pc3.1.3): cubrir casos limite</code> y <code>docs(pc3.1.3): explicar costos</code>. Sustituye los mensajes por descripciones del cambio real. Obtén el hash con <code>git rev-parse HEAD</code> y revisa una etapa con <code>git show HASH</code>. La actividad no necesita continuar un proyecto acumulativo.</p>
+<p>Como pruebas adicionales, insertar valores repetidos, eliminar el último de una lista con varios elementos y volver a insertar después de vaciarla.</p>
+<p>La búsqueda de remove cuesta O(n) y la reconexión Θ(1); remove requiere Θ(1) memoria auxiliar. values cuesta Θ(n) tiempo y Θ(n) espacio para su resultado.</p>
+<p><a id="demo-2"></a></p>
+<h3>2.2 Gestión de una lista de reproducción</h3>
+<p><strong>Problema y contrato:</strong> administrar canciones de una lista de reproducción utilizando la clase LinkedList de Java. Cada canción tiene un código único y un título no vacío. Permitir insertar después de una canción identificada por su código y eliminar por código. Retornar false si el código de referencia no existe. No modificar la lista al rechazar una operación.</p>
+<h4>Paso 1. Definir el modelo y la colección</h4>
+<pre><code class="language-java">record Song(String code, String title) {}
+
+List&lt;Song&gt; songs = new LinkedList&lt;&gt;();
+</code></pre>
+<p>Los datos se representan con record para agrupar los atributos de una canción. List define el acceso lógico y LinkedList proporciona la representación mediante nodos dobles. La aplicación compara los códigos, no las posiciones, para identificar una canción.</p>
+<h4>Paso 2. Localizar la posición con ListIterator</h4>
+<pre><code class="language-java">ListIterator&lt;Song&gt; it = songs.listIterator();
+while (it.hasNext()) {
+    if (it.next().code().equals(reference)) {
+        it.add(song);
+        return true;
+    }
+}
+</code></pre>
+<p>Cuando next encuentra la canción de referencia, el cursor queda después de ella. add inserta en esa posición sin buscarla nuevamente. No se accede a los nodos internos de LinkedList.</p>
+<h4>Paso 3. Eliminar por código</h4>
+<pre><code class="language-java">Iterator&lt;Song&gt; it = songs.iterator();
+while (it.hasNext()) {
+    if (it.next().code().equals(code)) {
+        it.remove();
+        return true;
+    }
+}
+</code></pre>
+<p>El iterador localiza la canción y retira el último elemento visitado. Si el ciclo termina sin coincidencia, se retorna false.</p>
+<h4>Código completo</h4>
+<pre><code class="language-java">import java.util.Iterator;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.ListIterator;
+
+public class Playlist {
+    record Song(String code, String title) {}
+
+    private final List&lt;Song&gt; songs = new LinkedList&lt;&gt;();
+
+    private boolean containsCode(String code) {
+        for (Song song : songs) {
+            if (song.code().equals(code)) return true;
+        }
+        return false;
+    }
+
+    private boolean valid(Song song) {
+        return song != null &amp;&amp; song.code() != null &amp;&amp; !song.code().isBlank()
+                &amp;&amp; song.title() != null &amp;&amp; !song.title().isBlank()
+                &amp;&amp; !containsCode(song.code());
+    }
+
+    boolean add(Song song) {
+        if (!valid(song)) return false;
+        songs.add(song);
+        return true;
+    }
+
+    boolean insertAfter(String reference, Song song) {
+        if (!valid(song)) return false;
+        ListIterator&lt;Song&gt; it = songs.listIterator();
+        while (it.hasNext()) {
+            if (it.next().code().equals(reference)) {
+                it.add(song);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    boolean remove(String code) {
+        Iterator&lt;Song&gt; it = songs.iterator();
+        while (it.hasNext()) {
+            if (it.next().code().equals(code)) {
+                it.remove();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    List&lt;String&gt; titles() {
+        List&lt;String&gt; result = new LinkedList&lt;&gt;();
+        for (Song song : songs) {
+            result.add(song.title());
+        }
+        return result;
+    }
+
+    public static void main(String[] args) {
+        Playlist playlist = new Playlist();
+        playlist.add(new Song(&quot;S1&quot;, &quot;Introducción&quot;));
+        playlist.add(new Song(&quot;S3&quot;, &quot;Cierre&quot;));
+
+        System.out.println(playlist.insertAfter(&quot;S1&quot;, new Song(&quot;S2&quot;, &quot;Tema central&quot;)));
+        System.out.println(playlist.titles());
+        System.out.println(playlist.remove(&quot;S1&quot;));
+        System.out.println(playlist.remove(&quot;S9&quot;));
+        System.out.println(playlist.titles());
+    }
+}
+</code></pre>
+<p>Guardar como Playlist.java y ejecutar:</p>
+<pre><code class="language-bash">java Playlist.java
+</code></pre>
+<p>Salida esperada:</p>
+<pre><code class="language-text">true
+[Introducción, Tema central, Cierre]
+true
+false
+[Tema central, Cierre]
+</code></pre>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Estado inicial, por códigos</th>
+<th>Operación</th>
+<th>Retorno</th>
+<th>Estado final</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>[A, C]</td>
+<td>Insertar B después de A</td>
+<td>true</td>
+<td>[A, B, C]</td>
+</tr>
+<tr>
+<td>[A, B]</td>
+<td>Insertar C después de B</td>
+<td>true</td>
+<td>[A, B, C]</td>
+</tr>
+<tr>
+<td>[A, B]</td>
+<td>Insertar C después de X</td>
+<td>false</td>
+<td>[A, B]</td>
+</tr>
+<tr>
+<td>[A, B]</td>
+<td>Insertar otro B después de A</td>
+<td>false</td>
+<td>[A, B]</td>
+</tr>
+<tr>
+<td>[A]</td>
+<td>Eliminar A</td>
+<td>true</td>
+<td>[]</td>
+</tr>
+<tr>
+<td>[]</td>
+<td>Eliminar X</td>
+<td>false</td>
+<td>[]</td>
+</tr>
+</tbody></table></div>
+<p>La inserción tiene costo O(n) debido a la búsqueda de código duplicado y la búsqueda de la posición. La eliminación cuesta O(n) por búsqueda, seguida de una modificación del iterador en tiempo constante. No hay desplazamiento de elementos. titles tarda Θ(n) y construye una colección de n referencias.</p>
+<p><a id="demo-3"></a></p>
+<h3>2.3 Fusión de listas ordenadas mediante enlaces</h3>
+<p><strong>Problema y contrato:</strong> fusionar dos listas simplemente enlazadas de enteros, ordenadas de menor a mayor. Reutilizar sus nodos sin crear nodos de datos adicionales, conservar duplicados y producir una lista ordenada. Se supone que las listas iniciales no comparten nodos, son acíclicas y entregan la propiedad de sus cadenas al algoritmo: no deben seguir utilizándose como listas independientes después de la fusión.</p>
+<h4>Paso 1. Comparar los primeros pendientes</h4>
+<pre><code class="language-java">Node chosen;
+if (a.value &lt;= b.value) {
+    chosen = a;
+    a = a.next;
+} else {
+    chosen = b;
+    b = b.next;
+}
+chosen.next = null;
+</code></pre>
+<p>a y b representan las cabezas de las cadenas aún no procesadas. Se escoge el menor valor y se conserva la referencia al resto antes de desconectar chosen. Si los valores coinciden, se escoge el nodo de a primero.</p>
+<h4>Paso 2. Agregar el nodo al resultado</h4>
+<pre><code class="language-java">if (head == null) {
+    head = chosen;
+} else {
+    tail.next = chosen;
+}
+tail = chosen;
+</code></pre>
+<p>El resultado mantiene una referencia al inicio y otra al último nodo incorporado. Cada inserción utiliza solo enlaces existentes.</p>
+<h4>Paso 3. Conectar la cadena restante</h4>
+<pre><code class="language-java">Node rest = a != null ? a : b;
+if (head == null) return rest;
+tail.next = rest;
+return head;
+</code></pre>
+<p>Cuando una cadena se vacía, todos los nodos de la otra ya se encuentran ordenados y son mayores o iguales al último incorporado. Se pueden conectar directamente sin recorrerlos.</p>
+<h4>Código completo</h4>
+<pre><code class="language-java">import java.util.ArrayList;
+import java.util.List;
+
+public class MergeChains {
+    static class Node {
+        final int value;
+        Node next;
+
+        Node(int value) {
+            this.value = value;
+        }
+    }
+
+    static Node chain(int... values) {
+        Node head = null, tail = null;
+        for (int value : values) {
+            Node node = new Node(value);
+            if (head == null) head = node;
+            else tail.next = node;
+            tail = node;
+        }
+        return head;
+    }
+
+    static Node merge(Node a, Node b) {
+        Node head = null, tail = null;
+        while (a != null &amp;&amp; b != null) {
+            Node chosen;
+            if (a.value &lt;= b.value) {
+                chosen = a;
+                a = a.next;
+            } else {
+                chosen = b;
+                b = b.next;
+            }
+            chosen.next = null;
+            if (head == null) head = chosen;
+            else tail.next = chosen;
+            tail = chosen;
+        }
+
+        Node rest = a != null ? a : b;
+        if (head == null) return rest;
+        tail.next = rest;
+        return head;
+    }
+
+    static List&lt;Integer&gt; values(Node head) {
+        List&lt;Integer&gt; result = new ArrayList&lt;&gt;();
+        for (Node current = head; current != null; current = current.next) {
+            result.add(current.value);
+        }
+        return result;
+    }
+
+    public static void main(String[] args) {
+        Node a = chain(1, 4, 7);
+        Node b = chain(2, 4, 6, 9);
+        Node merged = merge(a, b);
+        // Las cabezas originales ya no representan listas independientes.
+        a = null;
+        b = null;
+        System.out.println(values(merged));
+    }
+}
+</code></pre>
+<p>Guardar como MergeChains.java y ejecutar:</p>
+<pre><code class="language-bash">java MergeChains.java
+</code></pre>
+<h4>Traza de referencia</h4>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Nodo elegido</th>
+<th>Pendientes A</th>
+<th>Pendientes B</th>
+<th>Resultado parcial</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>[4, 7]</td>
+<td>[2, 4, 6, 9]</td>
+<td>[1]</td>
+</tr>
+<tr>
+<td>2</td>
+<td>[4, 7]</td>
+<td>[4, 6, 9]</td>
+<td>[1, 2]</td>
+</tr>
+<tr>
+<td>4 de A</td>
+<td>[7]</td>
+<td>[4, 6, 9]</td>
+<td>[1, 2, 4]</td>
+</tr>
+<tr>
+<td>4 de B</td>
+<td>[7]</td>
+<td>[6, 9]</td>
+<td>[1, 2, 4, 4]</td>
+</tr>
+<tr>
+<td>6</td>
+<td>[7]</td>
+<td>[9]</td>
+<td>[1, 2, 4, 4, 6]</td>
+</tr>
+<tr>
+<td>7</td>
+<td>[]</td>
+<td>[9]</td>
+<td>[1, 2, 4, 4, 6, 7]</td>
+</tr>
+<tr>
+<td>Conectar resto</td>
+<td>[]</td>
+<td>—</td>
+<td>[1, 2, 4, 4, 6, 7, 9]</td>
+</tr>
+</tbody></table></div>
+<p>Salida esperada:</p>
+<pre><code class="language-text">[1, 2, 4, 4, 6, 7, 9]
+</code></pre>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>A</th>
+<th>B</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>[1, 5]</td>
+<td>[2, 3]</td>
+<td>[1, 2, 3, 5]</td>
+</tr>
+<tr>
+<td>[]</td>
+<td>[2, 4]</td>
+<td>[2, 4]</td>
+</tr>
+<tr>
+<td>[1, 1]</td>
+<td>[1, 2]</td>
+<td>[1, 1, 1, 2]</td>
+</tr>
+<tr>
+<td>[]</td>
+<td>[]</td>
+<td>[]</td>
+</tr>
+</tbody></table></div>
+<p>Para listas de n y m elementos, la fusión tiene tiempo O(n + m), ajustado en el peor caso, y espacio auxiliar Θ(1). La visualización mediante values requiere recorrer y almacenar los n + m valores. La función merge no crea nodos nuevos; chain solo construye las entradas de prueba.</p>
+<p>Esta demostración usa referencias directas para mostrar la modificación de enlaces. No se realiza con java.util.LinkedList porque dicha clase no expone sus nodos para fusionarlos directamente desde la API pública.</p>
+<p>El registro de ejecución del repositorio se conserva en <a href="../../../docs/verificacion.md">verificación</a>, separado de las salidas esperadas.</p>
+<p><a id="ejercicios"></a></p>
+<h2>3. Ejercicios prácticos</h2>
+<p>Separar la lógica de la entrada y la presentación. Utilizar LinkedList mediante List cuando se indique una solución de biblioteca; para ejercicios de enlaces, trabajar con nodos propios. Cada caso comienza con una lista independiente. Las listas se expresan en orden desde el primer elemento hasta el último.</p>
+<h3>3.01 · Registro de valores por posición</h3>
+<p><strong>Enunciado:</strong> implementar un registro de enteros mediante List<Integer> y LinkedList. Permitir agregar al final, insertar por índice, consultar y reemplazar un valor por posición. Controlar índices inválidos sin cambiar el estado.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Operaciones</th>
+<th>Resultado esperado</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Agregar 10, 30; insertar 20 en índice 1; consultar índice 2</td>
+<td>Retorna 30; [10, 20, 30]</td>
+</tr>
+<tr>
+<td>[4, 5]; reemplazar índice 0 por 9</td>
+<td>Retorna 4; [9, 5]</td>
+</tr>
+<tr>
+<td>[]; consultar índice 0</td>
+<td>Error controlado; []</td>
+</tr>
+</tbody></table></div>
+<h3>3.02 · Búsqueda de coincidencias</h3>
+<p><strong>Enunciado:</strong> recibir una lista de enteros y un valor objetivo. Retornar todos los índices de sus apariciones en orden ascendente utilizando un recorrido secuencial, sin llamar repetidamente a get(i).</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Lista; objetivo</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>[5, 2, 5, 5]; 5</td>
+<td>[0, 2, 3]</td>
+</tr>
+<tr>
+<td>[1, 2]; 3</td>
+<td>[]</td>
+</tr>
+<tr>
+<td>[]; 1</td>
+<td>[]</td>
+</tr>
+</tbody></table></div>
+<h3>3.03 · Eliminar valores según condición</h3>
+<p><strong>Enunciado:</strong> eliminar todos los enteros negativos de una LinkedList utilizando Iterator. Retornar la cantidad eliminada. Conservar el orden y los duplicados de los valores no negativos.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Lista inicial</th>
+<th>Estado final; cantidad</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>[-2, 4, -3, 0, 4]</td>
+<td>[4, 0, 4]; 2</td>
+</tr>
+<tr>
+<td>[-1, -1]</td>
+<td>[]; 2</td>
+</tr>
+<tr>
+<td>[0, 2]</td>
+<td>[0, 2]; 0</td>
+</tr>
+</tbody></table></div>
+<h3>3.04 · Lista simple con operaciones por índice</h3>
+<p><strong>Enunciado:</strong> implementar una lista propia de enteros mediante head, tail, size y nodos con next. Incorporar inserción al inicio y al final, inserción y eliminación por índice, consulta y tamaño. No utilizar colecciones como representación principal.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Escenario</th>
+<th>Resultado esperado</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Agregar 10, 30; insertar 20 en índice 1</td>
+<td>[10, 20, 30]</td>
+</tr>
+<tr>
+<td>[10, 20, 30]; eliminar índice 2</td>
+<td>Retorna 30; [10, 20]; tail referencia 20</td>
+</tr>
+<tr>
+<td>[8]; eliminar índice 0</td>
+<td>Retorna 8; []; head y tail son null</td>
+</tr>
+</tbody></table></div>
+<h3>3.05 · Eliminar todas las coincidencias mediante enlaces</h3>
+<p><strong>Enunciado:</strong> ampliar una lista simple propia con un método removeAll(int target) que elimine todas las ocurrencias de target y retorne la cantidad eliminada. Realizar una sola pasada y actualizar head, tail y size. No utilizar una lista auxiliar para reconstruir los nodos.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Lista; objetivo</th>
+<th>Estado final; cantidad</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>[2, 2, 4, 2, 7, 2]; 2</td>
+<td>[4, 7]; 4</td>
+</tr>
+<tr>
+<td>[5, 5]; 5</td>
+<td>[]; 2</td>
+</tr>
+<tr>
+<td>[1, 3]; 8</td>
+<td>[1, 3]; 0</td>
+</tr>
+</tbody></table></div>
+<h3>3.06 · Eliminar duplicados consecutivos</h3>
+<p><strong>Enunciado:</strong> recibir una lista simplemente enlazada de enteros ordenada de menor a mayor. Eliminar duplicados dejando un nodo por valor. Reutilizar los nodos existentes y resolver en O(n) tiempo y O(1) memoria auxiliar.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Lista inicial</th>
+<th>Lista final</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>[1, 1, 2, 2, 2, 4]</td>
+<td>[1, 2, 4]</td>
+</tr>
+<tr>
+<td>[5, 5, 5]</td>
+<td>[5]</td>
+</tr>
+<tr>
+<td>[]</td>
+<td>[]</td>
+</tr>
+</tbody></table></div>
+<h3>3.07 · Encontrar el nodo central</h3>
+<p><strong>Enunciado:</strong> recibir la cabeza de una lista simple acíclica. Retornar el valor del nodo central mediante dos referencias que avanzan a velocidades distintas, sin conocer size y sin realizar dos recorridos completos. Para longitud par, retornar el segundo de los dos centrales. Para vacío, retornar null.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Lista</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>[1, 2, 3, 4, 5]</td>
+<td>3</td>
+</tr>
+<tr>
+<td>[1, 2, 3, 4]</td>
+<td>3</td>
+</tr>
+<tr>
+<td>[8]</td>
+<td>8</td>
+</tr>
+<tr>
+<td>[]</td>
+<td>null</td>
+</tr>
+</tbody></table></div>
+<h3>3.08 · Registro de estudiantes con ListIterator</h3>
+<p><strong>Enunciado:</strong> definir un tipo Estudiante con código único, nombre y nota entre 0 y 10. Mantener una LinkedList ordenada por nota ascendente y, ante empate, por código lexicográfico ascendente. Insertar un estudiante en su posición mediante ListIterator sin ordenar toda la lista. Rechazar códigos repetidos.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Lista inicial (código:nota)</th>
+<th>Inserción</th>
+<th>Estado final</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>[A:5, C:8]</td>
+<td>B:7</td>
+<td>[A:5, B:7, C:8]</td>
+</tr>
+<tr>
+<td>[A:7, C:7]</td>
+<td>B:7</td>
+<td>[A:7, B:7, C:7]</td>
+</tr>
+<tr>
+<td>[A:7]</td>
+<td>A:8</td>
+<td>Rechazada; [A:7]</td>
+</tr>
+</tbody></table></div>
+<h3>3.09 · Lista doble: navegación y eliminación</h3>
+<p><strong>Enunciado:</strong> implementar una lista doble propia de cadenas con inserción y eliminación en ambos extremos, eliminación de primera coincidencia y recorrido hacia adelante y hacia atrás. Verificar la reciprocidad de los enlaces.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Secuencia</th>
+<th>Adelante</th>
+<th>Atrás</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Agregar A, B, C; eliminar B</td>
+<td>[A, C]</td>
+<td>[C, A]</td>
+</tr>
+<tr>
+<td>Agregar A, B; eliminar último</td>
+<td>[A]</td>
+<td>[A]</td>
+</tr>
+<tr>
+<td>Agregar A; eliminar primero</td>
+<td>[]</td>
+<td>[]</td>
+</tr>
+</tbody></table></div>
+<h3>3.10 · Ronda circular de participantes</h3>
+<p><strong>Enunciado:</strong> implementar una lista circular simplemente enlazada de participantes con identificadores únicos. Mantener el turno actual, avanzar k posiciones y eliminar al participante actual. Después de eliminar, el siguiente participante adquiere el turno. No usar arreglos como representación principal.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Estado inicial y turno</th>
+<th>Operación</th>
+<th>Estado y turno esperado</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>[A, B, C, D], A</td>
+<td>Avanzar 2</td>
+<td>[A, B, C, D], C</td>
+</tr>
+<tr>
+<td>[A, B, C], B</td>
+<td>Eliminar actual</td>
+<td>[A, C], C</td>
+</tr>
+<tr>
+<td>[A], A</td>
+<td>Eliminar actual</td>
+<td>[]; sin turno</td>
+</tr>
+</tbody></table></div>
+<p>Rechazar k negativo. Si no hay participantes, informar que la operación no está disponible. Definir la posición inicial de la representación y el criterio de parada del recorrido.</p>
+<h3>3.11 · Intercalar nodos de dos listas</h3>
+<p><strong>Enunciado:</strong> recibir dos cadenas simples disjuntas y acíclicas. Intercalar sus nodos comenzando por la primera cadena, sin crear nodos nuevos; si se agota una, conectar el resto de la otra. Las cadenas originales pasan a formar parte del resultado y no se conservan como listas independientes.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>A</th>
+<th>B</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>[1, 3, 5]</td>
+<td>[2, 4, 6]</td>
+<td>[1, 2, 3, 4, 5, 6]</td>
+</tr>
+<tr>
+<td>[1, 3, 5]</td>
+<td>[2]</td>
+<td>[1, 2, 3, 5]</td>
+</tr>
+<tr>
+<td>[]</td>
+<td>[8, 9]</td>
+<td>[8, 9]</td>
+</tr>
+</tbody></table></div>
+<p>Justificar tiempo O(n + m) y memoria auxiliar O(1).</p>
+<h3>3.12 · Detección de ciclos</h3>
+<p><strong>Enunciado:</strong> implementar un método que reciba la cabeza de una cadena de nodos y determine si existe un ciclo. No modificar la cadena ni utilizar conjuntos de nodos, arreglos o listas auxiliares. Comparar identidades de referencias, no igualdad de valores.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Escenario</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A → B → C → null</td>
+<td>false</td>
+</tr>
+<tr>
+<td>A → B → C → B</td>
+<td>true</td>
+</tr>
+<tr>
+<td>A → A</td>
+<td>true</td>
+</tr>
+<tr>
+<td>[]</td>
+<td>false</td>
+</tr>
+<tr>
+<td>Dos nodos distintos con valor 5, seguidos de null</td>
+<td>false</td>
+</tr>
+</tbody></table></div>
+<p>Orientación: utilizar una referencia que avance un enlace por iteración y otra que avance dos; verificar que sea posible avanzar antes de acceder a next. Justificar O(n) tiempo y O(1) memoria auxiliar.</p>
+<p><a id="pc"></a></p>
+<h2>4. PC3.1.3 · Práctica de clase: lista de tareas</h2>
+<h3>Contexto y enunciado</h3>
+<p>Implementar una lista simplemente enlazada de tareas. Cada tarea tiene un identificador entero positivo único y una descripción no vacía. Permitir insertar al inicio, insertar al final, eliminar por identificador, consultar el contenido e invertir el orden mediante un algoritmo iterativo que reutilice los mismos nodos.</p>
+<h3>Requisitos funcionales y contratos</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Operación</th>
+<th>Comportamiento</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>addFirst(task)</td>
+<td>Insertar al inicio; rechazar tareas inválidas o identificador repetido</td>
+</tr>
+<tr>
+<td>addLast(task)</td>
+<td>Insertar al final; rechazar tareas inválidas o identificador repetido</td>
+</tr>
+<tr>
+<td>removeById(id)</td>
+<td>Eliminar la tarea con el identificador; retornar true si existe o false si no existe</td>
+</tr>
+<tr>
+<td>findById(id)</td>
+<td>Consultar la tarea sin retirarla; retornar null si no existe</td>
+</tr>
+<tr>
+<td>reverse()</td>
+<td>Invertir todos los enlaces de manera iterativa sin crear nodos nuevos</td>
+</tr>
+<tr>
+<td>values()</td>
+<td>Retornar una representación de las tareas en orden, sin alterar la estructura</td>
+</tr>
+<tr>
+<td>size() / isEmpty()</td>
+<td>Consultar estado</td>
+</tr>
+<tr>
+<td>valid()</td>
+<td>Verificar los invariantes después de cada operación durante las pruebas</td>
+</tr>
+</tbody></table></div>
+<h3>Reglas y restricciones</h3>
+<ul>
+<li>Utilizar nodos propios, next, head, tail y size. No utilizar LinkedList ni ArrayList como almacenamiento principal.</li>
+<li>El algoritmo reverse no debe intercambiar valores entre nodos, utilizar una pila, usar recursividad ni crear nodos nuevos.</li>
+<li>Después de reverse, el antiguo primer nodo debe ser el nuevo último y el antiguo último debe ser el nuevo primero.</li>
+<li>Las operaciones rechazadas no deben modificar la lista.</li>
+<li>La lista de un solo elemento o vacía debe conservar su estado al invertirla.</li>
+<li>Comprobar que desde head se alcanzan exactamente size nodos distintos, que tail sea el último y que tail.next sea null.</li>
+<li>Separar la representación interna de los nodos, el modelo de tarea, la lógica de la lista y la presentación.</li>
+<li>Justificar los costos separando la verificación de identificadores, la búsqueda y la reconexión. Si cada inserción valida duplicados mediante búsqueda lineal, su costo total es O(n), aunque enlazar el nuevo nodo al extremo sea Θ(1).</li>
+</ul>
+<h3>Casos de aceptación</h3>
+<p>Cada fila comienza con una lista vacía, salvo que se indique un estado inicial. Las tablas muestran únicamente identificadores.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Estado inicial</th>
+<th>Operación</th>
+<th>Resultado</th>
+<th>Estado final</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>[]</td>
+<td>Agregar al final 10, 20, 30; reverse</td>
+<td>head referencia 30; tail referencia 10</td>
+<td>[30, 20, 10]</td>
+</tr>
+<tr>
+<td>[20]</td>
+<td>Agregar 10 al inicio y 30 al final</td>
+<td>size = 3</td>
+<td>[10, 20, 30]</td>
+</tr>
+<tr>
+<td>[10]</td>
+<td>Eliminar 10</td>
+<td>true; head = tail = null; size = 0</td>
+<td>[]</td>
+</tr>
+<tr>
+<td>[10, 20, 30]</td>
+<td>Eliminar 99</td>
+<td>false</td>
+<td>[10, 20, 30]</td>
+</tr>
+<tr>
+<td>[10, 20, 30]</td>
+<td>Eliminar 30</td>
+<td>true; tail referencia 20</td>
+<td>[10, 20]</td>
+</tr>
+<tr>
+<td>[10, 20, 30]</td>
+<td>Eliminar 20</td>
+<td>true</td>
+<td>[10, 30]</td>
+</tr>
+<tr>
+<td>[10, 20, 30]</td>
+<td>reverse dos veces</td>
+<td>Mismo orden y mismos nodos</td>
+<td>[10, 20, 30]</td>
+</tr>
+<tr>
+<td>[10]</td>
+<td>reverse</td>
+<td>head y tail referencian el mismo nodo</td>
+<td>[10]</td>
+</tr>
+<tr>
+<td>[]</td>
+<td>reverse</td>
+<td>head y tail en null</td>
+<td>[]</td>
+</tr>
+<tr>
+<td>[10]</td>
+<td>Agregar tarea con ID 10</td>
+<td>Rechazo</td>
+<td>[10]</td>
+</tr>
+<tr>
+<td>[10, 20]</td>
+<td>reverse; agregar 30 al final</td>
+<td>tail referencia 30</td>
+<td>[20, 10, 30]</td>
+</tr>
+</tbody></table></div>
+<h3>Entregables, ejecución y evidencia</h3>
+<ul>
+<li>Implementar la actividad en una versión, a elección entre Java, Python y JavaScript. Las PL se entregan exclusivamente en Java.</li>
+<li>Documentar los tipos, dominios, resultados y gestión de errores. Conservar los casos de aceptación y agregar al menos un caso que compruebe la identidad de los nodos o los invariantes de la lista.</li>
+<li>Ejecutar desde la carpeta de entrega mediante <code>java Main.java</code> para un programa Java de archivo único. Si se utilizan paquetes o varios archivos, seguir los comandos de la plantilla. Para otros lenguajes, usar su comando correspondiente.</li>
+<li>Registrar entrada, resultado esperado, resultado real y explicación de diferencias en <code>evidencias/PC3.1.3.md</code> del repositorio personal.</li>
+<li>Crear commits pequeños con mensajes descriptivos, por ejemplo <code>feat(pc3.1.3): implementar contrato</code>, <code>test(pc3.1.3): cubrir casos limite</code> y <code>docs(pc3.1.3): explicar costos</code>. Obtener el hash con <code>git rev-parse HEAD</code> y revisar una etapa con <code>git show HASH</code>.</li>
+</ul>
+<p>La actividad no necesita continuar un proyecto acumulativo. No se proporciona una solución completa de la PC.</p>
 <p><a id="esencial"></a></p>
 <h2>Lo esencial</h2>
 <ul>
-<li>Una lista enlazada simple consta de nodos con dato y referencia siguiente.</li>
-<li>Una lista doble añade previous y facilita retroceder o eliminar un nodo conocido, a cambio de memoria y más enlaces que mantener.</li>
-<li>Explica el contrato, traza una entrada y justifica tiempo y memoria con las condiciones descritas.</li>
+<li>Una lista enlazada almacena elementos mediante nodos y referencias; el orden depende de los enlaces.</li>
+<li>head, tail y size describen el estado de una lista simple no circular.</li>
+<li>Insertar o eliminar mediante referencias ya localizadas puede costar Θ(1); buscar por índice o valor puede costar Θ(n).</li>
+<li>Una lista doble permite navegar y reconectar en ambos sentidos; una circular necesita un criterio de parada explícito.</li>
+<li>LinkedList implementa List y Deque. Distinguir remove(int) de remove(Object).</li>
+<li>Para recorrer LinkedList, preferir iteradores o for-each frente a llamadas repetidas a get(i).</li>
+<li>Modificar una colección no equivale a copiar los objetos que contiene.</li>
+<li>Mantener y comprobar invariantes antes de concluir que una modificación es correcta.</li>
 </ul>
+<p><a id="referencias"></a></p>
 <h2>Referencias</h2>
 <ul>
 <li>Programa analítico y referencias del docente: correspondencia en el documento docente de este contenido.</li>
-<li><a href="https://docs.oracle.com/en/java/javase/27/docs/api/">Referencia técnica de Java</a>.</li>
+<li><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html">Java 21 — List</a>.</li>
+<li><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedList.html">Java 21 — LinkedList</a>.</li>
+<li><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayList.html">Java 21 — ArrayList</a>.</li>
+<li><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Iterator.html">Java 21 — Iterator</a>.</li>
+<li><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ListIterator.html">Java 21 — ListIterator</a>.</li>
 <li><a href="../../../docs/analisis-referencias.md">Bibliografía y análisis de fuentes</a>.</li>
+<li><a href="../../../docs/verificacion.md">Registro de verificación del repositorio</a>.</li>
 </ul>
+<p><a href="../../../index.html">Índice del curso</a></p>
 
   <nav class="article-nav" aria-label="Recursos del contenido">
     <a href="../../../index.html" target="_top">Índice del curso</a>
